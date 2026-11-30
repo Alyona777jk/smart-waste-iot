@@ -1,0 +1,35 @@
+version: '3.8'
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mqtt
+    environment:
+      - MQTT_BROKER=mqtt
+      - JWT_SECRET=super-secret-iot-key-2026
+
+  iot-simulator:
+    build: ./iot_simulator
+    depends_on:
+      - mqtt
+      - backend
+    environment:
+      - MQTT_BROKER=mqtt
+
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
